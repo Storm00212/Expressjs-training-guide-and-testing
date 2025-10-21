@@ -1,54 +1,62 @@
-import dotenv from 'dotenv';
-import assert from 'assert'; //ensures that env variables are defined 
-import sql from 'mssql';
+import dotenv from 'dotenv';  // Library to load environment variables from .env file
+import assert from 'assert';  // Node.js built-in library to validate that values are not null/undefined
+import sql from 'mssql';  // Microsoft SQL Server client library
 
-dotenv.config(); // Loads the environment variables from .env file
+// Load environment variables from .env file into process.env
+dotenv.config();
 
+// Extract database configuration values from environment variables
+// These are set in your .env file (like SQL_SERVER=localhost, SQL_USER=sa, etc.)
 const {
-    SQL_SERVER,
-    SQL_USER,
-    SQL_PWD,
-    SQL_DB,
-    PORT
-} = process.env; // Destructure environment variables
+    SQL_SERVER,  // Your SQL Server hostname or IP address
+    SQL_USER,    // Database username (usually 'sa' for SQL Server)
+    SQL_PWD,     // Database password
+    SQL_DB,      // Database name (like 'todo-db')
+    PORT         // Server port (like 8081)
+} = process.env;
 
+// Validation: Ensure all required environment variables are provided
+// If any are missing, the app will crash with a clear error message
+assert(PORT, "PORT is required");        // Server port number
+assert(SQL_SERVER, "SQL_SERVER is required");  // Database server location
+assert(SQL_USER, "SQL_USER is required");      // Database username
+assert(SQL_PWD, "SQL_PWD is required");        // Database password
+assert(SQL_DB, "SQL_DB is required");          // Database name
 
-// Ensure all required environment variables are defined
-assert(PORT, "PORT is required");
-assert(SQL_SERVER, "SQL_SERVER is required");
-assert(SQL_USER, "SQL_USER is required");
-assert(SQL_PWD, "SQL_PWD is required");
-assert(SQL_DB, "SQL_DB is required");
-
-
-
-// Configuration object for the database connection
+// Configuration object that defines how to connect to the database
 export const config = {
-    port: PORT,
-    sqlConfig: {
-        user: SQL_USER,
-        password: SQL_PWD,
-        database: SQL_DB,
-        server: SQL_SERVER,
-        pool: { //pool is used to manage multiple connections to the database
-            max: 10,
-            min: 0,
-            idleTimeoutMillis: 30000
+    port: PORT,  // The port our Express server will run on
+    sqlConfig: {  // SQL Server specific configuration
+        user: SQL_USER,      // Database username
+        password: SQL_PWD,   // Database password
+        database: SQL_DB,    // Which database to connect to
+        server: SQL_SERVER,  // Where the database server is located
+
+        // Connection Pool: Manages multiple database connections for performance
+        pool: {
+            max: 10,           // Maximum 10 connections in the pool
+            min: 0,            // Minimum 0 connections (can scale down to zero)
+            idleTimeoutMillis: 30000  // Close idle connections after 30 seconds
         },
+
+        // Connection Options: Security and encryption settings
         options: {
-            encrypt: true, // for azure 
-            trustServerCertificate: true // Change to true for local dev / self-signed certs
+            encrypt: true,  // Encrypt the connection (required for security)
+            trustServerCertificate: true  // Trust self-signed certificates (OK for local development)
         }
     }
 };
 
-//// Create a connection pool - a cache of database connections maintained so that the connections can be reused when future requests to the database are required.
+// Factory function that creates and returns a database connection pool
+// This is called whenever we need to execute database queries
 export const getPool = async () => {
     try {
+        // Attempt to connect to the database using our configuration
         const pool = await sql.connect(config.sqlConfig);
-        return pool;
+        return pool;  // Return the connection pool for use in queries
     } catch (error) {
+        // If connection fails, log the error and re-throw it
         console.log("SQL Connection Error: ", error);
-        throw error;
+        throw error;  // This will be caught by the calling code
     }
 };
