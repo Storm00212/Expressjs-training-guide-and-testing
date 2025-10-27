@@ -1,7 +1,7 @@
 import * as todoRepositories from "../../src/repositories/todo.repository";
 import * as todoServices from "../../src/services/todo.service";
 
-jest.mock("../src/repositories/todo.repository");
+jest.mock("../../src/repositories/todo.repository");
 
 describe("Todo Service Test Suite", () => {
     afterEach(() => {
